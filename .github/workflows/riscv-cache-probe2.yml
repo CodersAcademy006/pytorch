@@ -1,60 +1,13 @@
 name: RISC-V cache probe 2
-
 on:
-  workflow_dispatch:
   push:
     branches: [riscv/cache-probe]
-
 jobs:
   probe:
     runs-on: ubuntu-24.04-riscv
     timeout-minutes: 45
     steps:
-      - name: /proc/cpuinfo and sysfs topology
-        timeout-minutes: 3
-        run: |
-          echo "--- /proc/cpuinfo (processor 0 block)"
-          awk 'BEGIN{RS="";} NR==1' /proc/cpuinfo
-          echo "--- any cache words in /proc/cpuinfo"
-          grep -i -c cache /proc/cpuinfo || true
-          echo "--- topology files cpu0"
-          for f in /sys/devices/system/cpu/cpu0/topology/*; do echo "$f: $(cat $f 2>&1 | head -1)"; done
-          echo "--- sysfs cpu0 dir"
-          ls /sys/devices/system/cpu/cpu0
-          echo "--- devicetree cache nodes"
-          ls /sys/firmware/devicetree/base/cpus 2>&1 | head
-          for f in /sys/firmware/devicetree/base/cpus/cpu@0/*; do n=$(basename $f); case $n in d-cache*|i-cache*|next-level-cache|riscv,isa|mmu-type|compatible) echo "$n: $(tr -d '\0' < $f | head -c 120)";; esac; done 2>&1 | head -20
-          echo "--- hwprobe via python"
-          python3 - <<'P'
-          import os
-          print(os.uname().release)
-          P
-      - name: cpuinfo with core_id -1 tolerated (experiment only)
-        timeout-minutes: 25
-        run: |
-          set -x
-          git clone --quiet https://github.com/pytorch/cpuinfo /tmp/cpuinfo
-          cd /tmp/cpuinfo
-          git checkout --quiet 58610d0f392752dae1547ece759d4a2254cffbad
-          grep -n "uint32_parser" -A12 src/linux/processors.c | head -40
-          python3 - <<'P'
-          import re
-          p='src/linux/processors.c'
-          s=open(p).read()
-          # experiment: treat a leading '-' as a value of 0 so "-1" parses instead of failing init
-          s=s.replace('static bool uint32_parser(','static bool uint32_parser_orig(',1)
-          shim='''
-          static bool uint32_parser(const char* filename, const char* text_start, const char* text_end, void* context, uint32_t line) {
-              if (text_start < text_end && *text_start == '-') { *((uint32_t*)context) = 0; return true; }
-              return uint32_parser_orig(filename, text_start, text_end, context, line);
-          }
-          '''
-          # place shim after the original function definition ends: find first "\n}\n" after orig
-          i=s.index('uint32_parser_orig'); j=s.index('\n}\n',i)+3
-          s=s[:j]+shim+s[j:]
-          open(p,'w').write(s)
-          P
-          grep -n "uint32_parser" src/linux/processors.c | head
-          cmake -S . -B /tmp/bx -DCMAKE_BUILD_TYPE=Release -DCPUINFO_BUILD_UNIT_TESTS=OFF -DCPUINFO_BUILD_MOCK_TESTS=OFF -DCPUINFO_BUILD_BENCHMARKS=OFF -DCPUINFO_BUILD_TOOLS=ON > /tmp/cm.log 2>&1 || { tail -20 /tmp/cm.log; exit 0; }
-          cmake --build /tmp/bx -j4 > /tmp/bd.log 2>&1 || { tail -30 /tmp/bd.log; exit 0; }
-          for t in cpu-info cache-info isa-info; do echo "--- $t"; /tmp/bx/$t 2>&1 | head -40; done
+      - uses: actions/checkout@v4
+      - name: Run probe
+        timeout-minutes: 30
+        run: bash .ci/riscv-lab/probe2.sh
