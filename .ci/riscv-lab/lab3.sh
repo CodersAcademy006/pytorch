@@ -62,7 +62,7 @@ for e in examples[:12]: print(" ", e)
 P
 
 SEC "E. Inductor CPP GEMM autotune assert, native"
-timeout 600 python - <<'P' 2>&1 | tail -25
+timeout 480 python - <<'P' 2>&1 | tail -25
 import torch, torch._inductor.config as c
 c.max_autotune = True; c.max_autotune_gemm_backends = "CPP,ATEN"; c.cpp.weight_prepack = True
 m = torch.nn.Linear(64, 64).eval()
@@ -88,5 +88,5 @@ assert anchor in s
 add='        print("ULPMEASURE", self.id().split(".")[-1], "out", maximal_output_max_ulp_diff, "in_grad", maximal_input_grad_max_ulp_diff, "w_grad", maximal_linear_weight_grad_max_ulp_diff, flush=True)\n'
 open(p,'w').write(s.replace(anchor, add+anchor, 1))
 P
-timeout 1500 python test_nn.py -k "test_linear_cross_entropy_loss_prob_target and float32" 2>&1 | grep -E "ULPMEASURE|^Ran |^FAILED|^OK|AssertionError: [0-9]+ not less" | sort | uniq | head -80
+timeout 1080 python test_nn.py -k "test_linear_cross_entropy_loss_prob_target and float32" 2>&1 | grep -E "ULPMEASURE|^Ran |^FAILED|^OK|AssertionError: [0-9]+ not less" | sort | uniq | head -80
 echo "--- ULP summary"; echo "(see ULPMEASURE lines above; max in_grad is what #209343 cares about, cap 384)"
