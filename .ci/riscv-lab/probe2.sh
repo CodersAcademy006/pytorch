@@ -26,9 +26,9 @@ p='src/linux/processors.c'
 s=open(p).read()
 s=s.replace('static bool uint32_parser(','static bool uint32_parser_orig(',1)
 shim='''
-static bool uint32_parser(const char* filename, const char* text_start, const char* text_end, void* context, uint32_t line) {
+static bool uint32_parser(const char* filename, const char* text_start, const char* text_end, void* context) {
 	if (text_start < text_end && *text_start == '-') { *((uint32_t*)context) = 0; return true; }
-	return uint32_parser_orig(filename, text_start, text_end, context, line);
+	return uint32_parser_orig(filename, text_start, text_end, context);
 }
 '''
 i=s.index('uint32_parser_orig'); j=s.index('\n}\n',i)+3
