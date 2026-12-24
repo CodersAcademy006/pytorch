@@ -2,6 +2,8 @@ name: RISC-V cache probe
 
 on:
   workflow_dispatch:
+  push:
+    branches: [riscv/cache-probe]
 
 jobs:
   probe:
