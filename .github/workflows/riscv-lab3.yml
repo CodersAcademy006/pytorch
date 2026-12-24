@@ -1,0 +1,14 @@
+name: RISC-V Lab 3
+on:
+  workflow_dispatch:
+jobs:
+  lab:
+    runs-on: ubuntu-24.04-riscv
+    timeout-minutes: 60
+    steps:
+      - name: Fetch lab scripts from branch riscv/lab3
+        run: |
+          git clone --quiet --depth 1 --branch riscv/lab3 https://github.com/CodersAcademy006/pytorch /tmp/labsrc
+          mkdir -p .ci && cp -r /tmp/labsrc/.ci/riscv-lab .ci/
+      - name: Run lab 3
+        run: bash .ci/riscv-lab/lab3.sh
